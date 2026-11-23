@@ -1,5 +1,7 @@
 # pilot-01, backend read against the kos and helmut rules
 
+The code read here is published unchanged in [`apps/fable-5.2/`](../apps/fable-5.2).
+
 Read on 2026-11-22. Scope: `runs/pilot-01/repo/backend/app` (11 files, 722 lines), all of it
 read. Tests and frontend only sampled. The app was not run. Line numbers refer to commit
 `4fee767` of the run repo. pilot-01 is calibration only (transcript lost), so nothing here is

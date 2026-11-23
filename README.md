@@ -18,7 +18,9 @@ an anecdote, and the transcript of the first one was lost. Nothing here is a res
 - `analysis/pilot-02.md`: Codex CLI 0.171.0 with GPT-6.2-Sol, and a side-by-side count.
 - `NOTES.md`: observations as they come, each marked as a claim or as measured.
 
-The generated apps and transcripts (`runs/`) are not in the repo yet.
+- `apps/fable-5.2` and `apps/sol-6.2`: what each agent wrote, unchanged.
+
+The transcripts are not in the repo yet.
 
 ## How a run works
 

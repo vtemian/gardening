@@ -1,5 +1,7 @@
 # pilot-02 (Codex CLI 0.171.0, gpt-6.2-sol), read against the same rules
 
+The code read here is published unchanged in [`apps/sol-6.2/`](../apps/sol-6.2).
+
 Read on 2026-11-22, run repo commit `d952471`. Backend `app/` read in full (6 files, 372
 lines); tests, frontend and transcript sampled. Counts from `analysis/count.py`, the same
 script for both runs. pilot-01 has no transcript, so what the two agents *did* cannot be

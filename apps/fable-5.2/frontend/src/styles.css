@@ -1,0 +1,288 @@
+:root {
+  --bg: #f5f6f8;
+  --card: #ffffff;
+  --text: #1c2330;
+  --muted: #667085;
+  --border: #e2e5ea;
+  --green: #1a7f4b;
+  --green-bg: #e3f5ea;
+  --red: #c0362c;
+  --red-bg: #fde8e6;
+  --orange: #b25e09;
+  --grey-bg: #eceef2;
+  --accent: #2456d6;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+
+.topbar {
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+}
+.topbar nav {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 12px 20px;
+  display: flex;
+  gap: 20px;
+  align-items: center;
+}
+.topbar .brand {
+  font-weight: 700;
+  margin-right: auto;
+}
+.topbar a {
+  color: var(--muted);
+}
+.topbar a.active {
+  color: var(--text);
+  font-weight: 600;
+}
+
+main {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px 20px 64px;
+}
+
+h1 {
+  font-size: 24px;
+  margin: 0 0 16px;
+}
+h2 {
+  font-size: 16px;
+  margin: 32px 0 10px;
+}
+
+.muted {
+  color: var(--muted);
+}
+.error {
+  color: var(--red);
+  background: var(--red-bg);
+  padding: 8px 12px;
+  border-radius: 6px;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.card.padded {
+  padding: 16px;
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.list > li {
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+}
+.list > li:first-child {
+  border-top: 0;
+}
+
+.overall {
+  border-radius: 8px;
+  padding: 20px 24px;
+  color: #fff;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.overall h1 {
+  margin: 0;
+  font-size: 22px;
+}
+.overall-operational {
+  background: var(--green);
+}
+.overall-partial_outage {
+  background: var(--orange);
+}
+.overall-major_outage {
+  background: var(--red);
+}
+.overall-unknown {
+  background: #5b6475;
+}
+
+.service {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.service-name {
+  font-weight: 600;
+  margin-right: auto;
+  overflow-wrap: anywhere;
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--grey-bg);
+  color: var(--muted);
+}
+.badge-up,
+.badge-resolved {
+  background: var(--green-bg);
+  color: var(--green);
+}
+.badge-down {
+  background: var(--red-bg);
+  color: var(--red);
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th,
+td {
+  text-align: left;
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+  vertical-align: middle;
+}
+thead th {
+  border-top: 0;
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.url {
+  overflow-wrap: anywhere;
+  max-width: 280px;
+}
+.actions {
+  white-space: nowrap;
+  text-align: right;
+}
+.actions > * {
+  margin-left: 6px;
+}
+
+button,
+.button {
+  display: inline-block;
+  font: inherit;
+  font-size: 14px;
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--text);
+  cursor: pointer;
+}
+button:hover,
+.button:hover {
+  background: var(--bg);
+  text-decoration: none;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+button.danger {
+  color: var(--red);
+}
+
+.monitor-form {
+  display: grid;
+  grid-template-columns: 1fr 2fr auto;
+  gap: 12px;
+  align-items: end;
+}
+.monitor-form label {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.monitor-form input,
+.monitor-form select {
+  font: inherit;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  background: #fff;
+  min-width: 0;
+}
+.monitor-form .form-actions,
+.monitor-form .error {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.form-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.title-row h1 {
+  margin: 0;
+}
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 24px;
+  margin: 0 0 16px;
+}
+.facts dt {
+  color: var(--muted);
+}
+.facts dd {
+  margin: 0;
+  max-width: none;
+}
+
+@media (max-width: 640px) {
+  .monitor-form {
+    grid-template-columns: 1fr;
+  }
+  .service {
+    flex-wrap: wrap;
+  }
+}
