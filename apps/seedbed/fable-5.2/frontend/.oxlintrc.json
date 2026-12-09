@@ -1,0 +1,79 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react", "typescript", "oxc", "unicorn", "import", "jsx-a11y"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "perf": "error"
+  },
+  "rules": {
+    "react/react-in-jsx-scope": "off",
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    "no-shadow": "error",
+    "max-nested-callbacks": ["error", 2],
+    "complexity": [
+      "error",
+      {
+        "max": 8
+      }
+    ],
+    "max-statements": [
+      "error",
+      {
+        "max": 30
+      }
+    ],
+    "max-params": [
+      "error",
+      {
+        "max": 4
+      }
+    ],
+    "max-lines": [
+      "error",
+      {
+        "max": 300,
+        "skipBlankLines": true
+      }
+    ],
+    "curly": ["error", "all"],
+    "no-nested-ternary": "error",
+    "no-else-return": "error",
+    "unicorn/no-array-reduce": "error",
+    "typescript/consistent-type-imports": "error",
+    "typescript/consistent-type-definitions": ["error", "type"],
+    "import/no-cycle": "error",
+    "import/no-default-export": "error",
+    "import/no-unassigned-import": [
+      "error",
+      {
+        "allow": ["**/*.css", "@testing-library/jest-dom/vitest"]
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["*.config.ts", "*.config.mts"],
+      "rules": {
+        "import/no-default-export": "off"
+      }
+    },
+    {
+      "files": ["**/*.test.ts", "**/*.test.tsx"],
+      "rules": {
+        "max-nested-callbacks": "off",
+        "max-statements": "off"
+      }
+    }
+  ],
+  "ignorePatterns": ["dist", "node_modules", "seedbed"],
+  "settings": {
+    "jsx-a11y": {
+      "components": {
+        "Input": "input",
+        "Select": "select"
+      }
+    }
+  }
+}

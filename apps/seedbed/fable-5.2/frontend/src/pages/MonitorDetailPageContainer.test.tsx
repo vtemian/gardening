@@ -2,8 +2,8 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import type { Monitor } from "../api";
-import { mockApi } from "../test-utils";
-import { MonitorDetailPage } from "./MonitorDetailPage";
+import { mockApi } from "../test/utils";
+import { MonitorDetailPageContainer } from "./MonitorDetailPageContainer";
 
 const monitor: Monitor = {
   id: 7,
@@ -50,15 +50,17 @@ function renderPage() {
       future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
     >
       <Routes>
-        <Route path="/admin/monitors/:id" element={<MonitorDetailPage />} />
+        <Route path="/admin/monitors/:id" element={<MonitorDetailPageContainer />} />
       </Routes>
     </MemoryRouter>,
   );
 }
 
-function tableRows(title: string) {
+function rowsBelowHeader(title: string) {
   const section = screen.getByRole("heading", { name: title }).closest("section")!;
-  return within(section).getAllByRole("row").slice(1); // without the header row
+  const [, ...bodyRows] = within(section).getAllByRole("row");
+
+  return bodyRows;
 }
 
 test("shows recent checks and incident history", async () => {
@@ -68,7 +70,7 @@ test("shows recent checks and incident history", async () => {
   expect(await screen.findByRole("heading", { name: "API" })).toBeInTheDocument();
   expect(screen.getByText("https://api.example.com/health")).toBeInTheDocument();
 
-  const checks = tableRows("Recent checks");
+  const checks = rowsBelowHeader("Recent checks");
   expect(checks).toHaveLength(2);
   expect(checks[0]).toHaveTextContent("Failed");
   expect(checks[0]).toHaveTextContent("Timed out after 10s");
@@ -76,7 +78,7 @@ test("shows recent checks and incident history", async () => {
   expect(checks[1]).toHaveTextContent("200");
   expect(checks[1]).toHaveTextContent("123 ms");
 
-  const incidents = tableRows("Incident history");
+  const incidents = rowsBelowHeader("Incident history");
   expect(incidents).toHaveLength(2);
   expect(incidents[0]).toHaveTextContent("Ongoing");
   expect(incidents[1]).toHaveTextContent("45 min");
@@ -102,7 +104,7 @@ test("edits a monitor", async () => {
   await user.click(screen.getByRole("button", { name: "Save changes" }));
 
   expect(await screen.findByRole("heading", { name: "Public API" })).toBeInTheDocument();
-  expect(calls.find((c) => c.key === "PATCH /api/monitors/7")!.body).toEqual({
+  expect(calls.find((call) => call.key === "PATCH /api/monitors/7")!.body).toEqual({
     name: "Public API",
     url: "https://api.example.com/health",
     interval_minutes: 5,
@@ -118,4 +120,15 @@ test("unknown monitor shows an error", async () => {
   });
   renderPage();
   expect(await screen.findByRole("alert")).toHaveTextContent("Monitor not found");
+});
+
+test("shows an error when the server fails", async () => {
+  mockApi({
+    ...routes,
+    "GET /api/monitors/7": () =>
+      new Response(JSON.stringify({ detail: "Database is down" }), { status: 500 }),
+  });
+  renderPage();
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("Could not load the monitor: Database is down");
 });

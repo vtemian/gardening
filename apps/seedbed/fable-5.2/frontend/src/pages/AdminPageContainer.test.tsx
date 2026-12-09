@@ -3,8 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { vi } from "vitest";
 import type { Monitor } from "../api";
-import { mockApi } from "../test-utils";
-import { AdminPage } from "./AdminPage";
+import { mockApi } from "../test/utils";
+import { AdminPageContainer } from "./AdminPageContainer";
 
 const monitor: Monitor = {
   id: 1,
@@ -21,7 +21,7 @@ const monitor: Monitor = {
 function renderPage() {
   render(
     <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-      <AdminPage />
+      <AdminPageContainer />
     </MemoryRouter>,
   );
 }
@@ -44,6 +44,7 @@ test("adds a monitor", async () => {
     "POST /api/monitors": (body) => {
       const created = { ...monitor, ...(body as object), status: "pending" } as Monitor;
       monitors.push(created);
+
       return created;
     },
   });
@@ -57,7 +58,7 @@ test("adds a monitor", async () => {
   await user.click(screen.getByRole("button", { name: "Add monitor" }));
 
   expect(await screen.findByRole("link", { name: "Docs" })).toBeInTheDocument();
-  expect(calls.find((c) => c.key === "POST /api/monitors")!.body).toEqual({
+  expect(calls.find((call) => call.key === "POST /api/monitors")!.body).toEqual({
     name: "Docs",
     url: "https://docs.example.com",
     interval_minutes: 15,
@@ -65,14 +66,13 @@ test("adds a monitor", async () => {
   expect(screen.getByLabelText("Name")).toHaveValue("");
 });
 
-test("shows the server's validation error", async () => {
+test("shows the server's validation error and keeps the input", async () => {
   mockApi({
     "GET /api/monitors": [],
     "POST /api/monitors": () =>
-      new Response(
-        JSON.stringify({ detail: [{ loc: ["body", "url"], msg: "Value error, bad URL" }] }),
-        { status: 422 },
-      ),
+      new Response(JSON.stringify({ detail: [{ loc: ["body", "url"], msg: "Value error, bad URL" }] }), {
+        status: 422,
+      }),
   });
   const user = userEvent.setup();
   renderPage();
@@ -83,7 +83,7 @@ test("shows the server's validation error", async () => {
   await user.click(screen.getByRole("button", { name: "Add monitor" }));
 
   expect(await screen.findByRole("alert")).toHaveTextContent("url: Value error, bad URL");
-  expect(screen.getByLabelText("Name")).toHaveValue("Docs"); // input is kept
+  expect(screen.getByLabelText("Name")).toHaveValue("Docs");
 });
 
 test("pauses and resumes a monitor", async () => {
@@ -99,7 +99,7 @@ test("pauses and resumes a monitor", async () => {
   await user.click(await screen.findByRole("button", { name: "Pause" }));
   await user.click(await screen.findByRole("button", { name: "Resume" }));
   expect(await screen.findByRole("button", { name: "Pause" })).toBeInTheDocument();
-  expect(calls.map((c) => c.key).filter((k) => k.startsWith("POST"))).toEqual([
+  expect(calls.map((call) => call.key).filter((key) => key.startsWith("POST"))).toEqual([
     "POST /api/monitors/1/pause",
     "POST /api/monitors/1/resume",
   ]);
@@ -111,6 +111,7 @@ test("deletes a monitor only after confirmation", async () => {
     "GET /api/monitors": () => monitors,
     "DELETE /api/monitors/1": () => {
       monitors = [];
+
       return undefined;
     },
   });
@@ -120,9 +121,18 @@ test("deletes a monitor only after confirmation", async () => {
 
   const row = (await screen.findByRole("link", { name: "Website" })).closest("tr")!;
   await user.click(within(row).getByRole("button", { name: "Delete" }));
-  expect(calls.some((c) => c.key.startsWith("DELETE"))).toBe(false);
+  expect(calls.some((call) => call.key.startsWith("DELETE"))).toBe(false);
 
   confirm.mockReturnValue(true);
   await user.click(within(row).getByRole("button", { name: "Delete" }));
   await waitFor(() => expect(screen.getByText(/No monitors yet/)).toBeInTheDocument());
+});
+
+test("shows an error when the monitors cannot be loaded", async () => {
+  mockApi({
+    "GET /api/monitors": () => new Response(JSON.stringify({ detail: "Database is down" }), { status: 500 }),
+  });
+  renderPage();
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("Could not load monitors: Database is down");
 });

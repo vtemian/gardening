@@ -15,24 +15,31 @@ export const OVERALL_LABELS: Record<OverallStatus, string> = {
 };
 
 export function formatUptime(uptime: number | null): string {
-  if (uptime === null) return "–";
-  // Floor, so that 99.996% is not shown as a perfect 100%.
-  return `${(Math.floor(uptime * 100) / 100).toFixed(2)}%`;
-}
+  if (uptime === null) {
+    return "–";
+  }
 
-export function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
+  const roundedDown = Math.floor(uptime * 100) / 100;
+
+  return `${roundedDown.toFixed(2)}%`;
 }
 
 export function formatDuration(startIso: string, endIso: string | null, now = new Date()): string {
   const end = endIso ? new Date(endIso) : now;
   const minutes = Math.max(0, Math.round((end.getTime() - new Date(startIso).getTime()) / 60000));
-  if (minutes < 1) return "less than a minute";
-  if (minutes < 60) return `${minutes} min`;
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} h ${minutes % 60} min`;
+
+  if (minutes < 1) {
+    return "less than a minute";
+  }
+
+  if (minutes < 60) {
+    return `${minutes} min`;
+  }
+
+  if (hours < 24) {
+    return `${hours} h ${minutes % 60} min`;
+  }
+
   return `${Math.floor(hours / 24)} d ${hours % 24} h`;
 }

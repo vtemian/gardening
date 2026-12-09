@@ -1,50 +1,36 @@
-import { FormEvent, useState } from "react";
-import { INTERVALS, type Interval, type MonitorInput } from "../api";
+import type { FormEvent } from "react";
+import { INTERVALS, type MonitorInput, parseInterval } from "../api";
+import { Input } from "../ui/Input";
+import { Select } from "../ui/Select";
 
-interface Props {
-  initial?: MonitorInput;
+type Props = {
+  draft: MonitorInput;
+  error: string | null;
+  saving: boolean;
   submitLabel: string;
-  onSubmit: (input: MonitorInput) => Promise<void>;
+  onChange: (patch: Partial<MonitorInput>) => void;
+  onSubmit: (event: FormEvent) => void;
   onCancel?: () => void;
-}
+};
 
-export function MonitorForm({ initial, submitLabel, onSubmit, onCancel }: Props) {
-  const [name, setName] = useState(initial?.name ?? "");
-  const [url, setUrl] = useState(initial?.url ?? "");
-  const [interval, setInterval] = useState<Interval>(initial?.interval_minutes ?? 5);
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-
-  async function handleSubmit(event: FormEvent) {
-    event.preventDefault();
-    setSaving(true);
-    setError(null);
-    try {
-      await onSubmit({ name: name.trim(), url: url.trim(), interval_minutes: interval });
-      if (!initial) {
-        setName("");
-        setUrl("");
-        setInterval(5);
-      }
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setSaving(false);
-    }
-  }
-
+export function MonitorForm({ draft, error, saving, submitLabel, onChange, onSubmit, onCancel }: Props) {
   return (
-    <form className="monitor-form" onSubmit={handleSubmit}>
+    <form className="monitor-form" onSubmit={onSubmit}>
       <label>
         Name
-        <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} />
+        <Input
+          value={draft.name}
+          onChange={(event) => onChange({ name: event.target.value })}
+          required
+          maxLength={100}
+        />
       </label>
       <label>
         URL
-        <input
+        <Input
           type="url"
-          value={url}
-          onChange={(e) => setUrl(e.target.value)}
+          value={draft.url}
+          onChange={(event) => onChange({ url: event.target.value })}
           placeholder="https://example.com/health"
           required
           maxLength={2048}
@@ -52,13 +38,16 @@ export function MonitorForm({ initial, submitLabel, onSubmit, onCancel }: Props)
       </label>
       <label>
         Check every
-        <select value={interval} onChange={(e) => setInterval(Number(e.target.value) as Interval)}>
+        <Select
+          value={draft.interval_minutes}
+          onChange={(event) => onChange({ interval_minutes: parseInterval(event.target.value) })}
+        >
           {INTERVALS.map((minutes) => (
             <option key={minutes} value={minutes}>
               {minutes} {minutes === 1 ? "minute" : "minutes"}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <div className="form-actions">
         <button type="submit" className="primary" disabled={saving}>

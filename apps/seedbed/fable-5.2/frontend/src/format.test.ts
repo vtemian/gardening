@@ -4,7 +4,10 @@ test("formatUptime", () => {
   expect(formatUptime(null)).toBe("–");
   expect(formatUptime(100)).toBe("100.00%");
   expect(formatUptime(75)).toBe("75.00%");
-  expect(formatUptime(99.999)).toBe("99.99%"); // never rounded up to 100
+});
+
+test("formatUptime never rounds up to 100", () => {
+  expect(formatUptime(99.999)).toBe("99.99%");
 });
 
 test("formatDuration", () => {

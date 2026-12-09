@@ -7,7 +7,10 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "lint": "node seedbed/run.mjs",
+    "format": "oxfmt src vite.config.ts",
+    "check": "npm run lint && npm test"
   },
   "dependencies": {
     "react": "^18.3.1",
@@ -22,9 +25,82 @@
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
+    "dependency-cruiser": "^18.9.1",
     "jsdom": "^25.0.1",
+    "knip": "^6.55.0",
+    "oxfmt": "^0.82.0",
+    "oxlint": "^1.97.0",
     "typescript": "^5.7.2",
     "vite": "^6.0.3",
     "vitest": "^3.2.7"
+  },
+  "seedbed": {
+    "roots": [
+      "src",
+      "vite.config.ts"
+    ],
+    "checks": [
+      "format",
+      "oxlint",
+      "tsc",
+      "unused",
+      "imports",
+      "no_comments",
+      "no_docstrings",
+      "suppressions",
+      "names",
+      "private_names",
+      "function_size",
+      "cognitive_complexity",
+      "nesting",
+      "short_funcs",
+      "one_liners",
+      "classes",
+      "blank_after_def",
+      "blank_after_return",
+      "blank_before_return",
+      "block_spacing",
+      "named_intermediates",
+      "nested_sequences",
+      "no_any",
+      "no_cast",
+      "no_coercion",
+      "no_deps_bags",
+      "sql_text",
+      "tool_calls",
+      "jsx_handlers",
+      "component_files",
+      "components_never_await",
+      "hooks_in_containers",
+      "raw_controls",
+      "toasts_in_mutations",
+      "inline_styles",
+      "query_states",
+      "generated_wire_types"
+    ],
+    "raw_controls": {
+      "kit": [
+        "src/ui/**"
+      ]
+    },
+    "query_states": {
+      "queries": [
+        "usePolling"
+      ]
+    },
+    "generated_wire_types": {
+      "callers": [
+        "request"
+      ],
+      "module": "./generated",
+      "owners": [
+        "src/api.ts"
+      ]
+    },
+    "imports": {
+      "roots": [
+        "src"
+      ]
+    }
   }
 }

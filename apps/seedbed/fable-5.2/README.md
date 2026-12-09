@@ -51,6 +51,10 @@ docker compose run --rm --no-deps frontend npm test
 docker compose run --rm --no-deps frontend npm run typecheck
 ```
 
+The frontend's lint gate (format, oxlint, tsc, knip, dependency-cruiser and the house
+rules in `frontend/AGENTS.md`) is `npm run lint` in `frontend/`; `npm run check` runs it
+with the tests.
+
 Without Docker: `pip install -r requirements-dev.txt && pytest` in `backend/`
 (Python 3.11+), and `npm ci && npm test` in `frontend/` (Node 22).
 

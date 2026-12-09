@@ -1,7 +1,7 @@
 import { NavLink, Route, Routes } from "react-router-dom";
-import { AdminPage } from "./pages/AdminPage";
-import { MonitorDetailPage } from "./pages/MonitorDetailPage";
-import { StatusPage } from "./pages/StatusPage";
+import { AdminPageContainer } from "./pages/AdminPageContainer";
+import { MonitorDetailPageContainer } from "./pages/MonitorDetailPageContainer";
+import { StatusPageContainer } from "./pages/StatusPageContainer";
 
 export function App() {
   return (
@@ -17,9 +17,9 @@ export function App() {
       </header>
       <main>
         <Routes>
-          <Route path="/" element={<StatusPage />} />
-          <Route path="/admin" element={<AdminPage />} />
-          <Route path="/admin/monitors/:id" element={<MonitorDetailPage />} />
+          <Route path="/" element={<StatusPageContainer />} />
+          <Route path="/admin" element={<AdminPageContainer />} />
+          <Route path="/admin/monitors/:id" element={<MonitorDetailPageContainer />} />
           <Route path="*" element={<p>Page not found.</p>} />
         </Routes>
       </main>

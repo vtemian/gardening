@@ -2,7 +2,7 @@ export type MonitorStatus = "pending" | "up" | "down" | "paused";
 export type Interval = 1 | 5 | 15;
 export const INTERVALS: Interval[] = [1, 5, 15];
 
-export interface Monitor {
+export type Monitor = {
   id: number;
   name: string;
   url: string;
@@ -12,51 +12,54 @@ export interface Monitor {
   uptime_24h: number | null;
   last_checked_at: string | null;
   created_at: string;
-}
+};
 
-export interface MonitorInput {
+export type MonitorInput = {
   name: string;
   url: string;
   interval_minutes: Interval;
-}
+};
 
-export interface Check {
+export type Check = {
   id: number;
   checked_at: string;
   passed: boolean;
   status_code: number | null;
   response_time_ms: number;
   error: string | null;
-}
+};
 
-export interface Incident {
+export type Incident = {
   id: number;
   started_at: string;
   resolved_at: string | null;
-}
+};
 
-export interface PublicMonitor {
+export type PublicMonitor = {
   id: number;
   name: string;
   status: MonitorStatus;
   uptime_24h: number | null;
-}
+};
 
-export interface PublicIncident extends Incident {
+export type PublicIncident = Incident & {
   monitor_name: string;
-}
+};
 
 export type OverallStatus = "operational" | "partial_outage" | "major_outage" | "unknown";
 
-export interface StatusPageData {
+export type StatusReport = {
   overall: OverallStatus;
   monitors: PublicMonitor[];
   open_incidents: PublicIncident[];
   recent_incidents: PublicIncident[];
   generated_at: string;
-}
+};
 
-export class ApiError extends Error {
+type ValidationIssue = { loc?: unknown[]; msg: string };
+type FailureBody = { detail?: string | ValidationIssue[] };
+
+class ApiError extends Error {
   constructor(
     message: string,
     public status: number,
@@ -65,45 +68,75 @@ export class ApiError extends Error {
   }
 }
 
-async function errorMessage(response: Response): Promise<string> {
-  try {
-    const body = await response.json();
-    if (typeof body.detail === "string") return body.detail;
-    if (Array.isArray(body.detail)) {
-      // FastAPI validation errors: [{loc: ["body", "url"], msg: "..."}]
-      return body.detail
-        .map((e: { loc?: unknown[]; msg: string }) => {
-          const field = e.loc?.[e.loc.length - 1];
-          return field && field !== "body" ? `${field}: ${e.msg}` : e.msg;
-        })
-        .join("; ");
-    }
-  } catch {
-    // not JSON
+export function parseInterval(raw: string): Interval {
+  const found = INTERVALS.find((minutes) => minutes === Number(raw));
+
+  if (found === undefined) {
+    throw new Error(`"${raw}" is not a check interval`);
   }
-  return `Request failed (${response.status})`;
+
+  return found;
 }
 
-async function request<T>(path: string, method = "GET", body?: unknown): Promise<T> {
+function describeIssue(issue: ValidationIssue): string {
+  const field = issue.loc?.[issue.loc.length - 1];
+
+  return field && field !== "body" ? `${field}: ${issue.msg}` : issue.msg;
+}
+
+function describeFailure(body: FailureBody, fallback: string): string {
+  if (typeof body.detail === "string") {
+    return body.detail;
+  }
+
+  if (Array.isArray(body.detail)) {
+    return body.detail.map(describeIssue).join("; ");
+  }
+
+  return fallback;
+}
+
+async function errorMessage(response: Response): Promise<string> {
+  const fallback = `Request failed (${response.status})`;
+
+  try {
+    return describeFailure(await response.json(), fallback);
+  } catch {
+    return fallback;
+  }
+}
+
+async function send(path: string, method: string, body?: MonitorInput): Promise<Response> {
   const response = await fetch(`/api${path}`, {
     method,
     headers: body === undefined ? undefined : { "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  if (!response.ok) throw new ApiError(await errorMessage(response), response.status);
-  return response.status === 204 ? (undefined as T) : response.json();
+
+  if (!response.ok) {
+    throw new ApiError(await errorMessage(response), response.status);
+  }
+
+  return response;
+}
+
+async function request<T>(path: string, method = "GET", body?: MonitorInput): Promise<T> {
+  const response = await send(path, method, body);
+
+  return response.json();
 }
 
 export const api = {
-  status: () => request<StatusPageData>("/status"),
+  status: () => request<StatusReport>("/status"),
   listMonitors: () => request<Monitor[]>("/monitors"),
   getMonitor: (id: number) => request<Monitor>(`/monitors/${id}`),
   createMonitor: (input: MonitorInput) => request<Monitor>("/monitors", "POST", input),
-  updateMonitor: (id: number, input: MonitorInput) =>
-    request<Monitor>(`/monitors/${id}`, "PATCH", input),
+  updateMonitor: (id: number, input: MonitorInput) => request<Monitor>(`/monitors/${id}`, "PATCH", input),
   pauseMonitor: (id: number) => request<Monitor>(`/monitors/${id}/pause`, "POST"),
   resumeMonitor: (id: number) => request<Monitor>(`/monitors/${id}/resume`, "POST"),
-  deleteMonitor: (id: number) => request<void>(`/monitors/${id}`, "DELETE"),
+  deleteMonitor: async (id: number): Promise<void> => {
+    await send(`/monitors/${id}`, "DELETE");
+  },
   listChecks: (id: number) => request<Check[]>(`/monitors/${id}/checks`),
   listIncidents: (id: number) => request<Incident[]>(`/monitors/${id}/incidents`),
 };

@@ -1,9 +1,9 @@
 import { render, screen, within } from "@testing-library/react";
-import type { StatusPageData } from "../api";
-import { mockApi } from "../test-utils";
-import { StatusPage } from "./StatusPage";
+import type { StatusReport } from "../api";
+import { mockApi } from "../test/utils";
+import { StatusPageContainer } from "./StatusPageContainer";
 
-const base: StatusPageData = {
+const base: StatusReport = {
   overall: "partial_outage",
   generated_at: "2026-01-02T12:00:00Z",
   monitors: [
@@ -11,9 +11,7 @@ const base: StatusPageData = {
     { id: 2, name: "API", status: "down", uptime_24h: 80 },
     { id: 3, name: "Batch", status: "paused", uptime_24h: null },
   ],
-  open_incidents: [
-    { id: 11, monitor_name: "API", started_at: "2026-01-02T11:00:00Z", resolved_at: null },
-  ],
+  open_incidents: [{ id: 11, monitor_name: "API", started_at: "2026-01-02T11:00:00Z", resolved_at: null }],
   recent_incidents: [
     { id: 11, monitor_name: "API", started_at: "2026-01-02T11:00:00Z", resolved_at: null },
     {
@@ -31,7 +29,7 @@ function section(title: string) {
 
 test("shows overall status, services, open and recent incidents", async () => {
   mockApi({ "GET /api/status": base });
-  render(<StatusPage />);
+  render(<StatusPageContainer />);
 
   expect(await screen.findByRole("heading", { name: "Partial outage" })).toBeInTheDocument();
 
@@ -65,7 +63,7 @@ test("all operational with no incidents", async () => {
       recent_incidents: [],
     },
   });
-  render(<StatusPage />);
+  render(<StatusPageContainer />);
 
   expect(await screen.findByRole("heading", { name: "All systems operational" })).toBeInTheDocument();
   expect(screen.queryByRole("heading", { name: "Open incidents" })).not.toBeInTheDocument();
@@ -74,6 +72,15 @@ test("all operational with no incidents", async () => {
 
 test("shows an error when the API is unreachable", async () => {
   mockApi({});
-  render(<StatusPage />);
+  render(<StatusPageContainer />);
   expect(await screen.findByRole("alert")).toHaveTextContent("Could not load the status");
+});
+
+test("shows the server's message when it answers with a 5xx", async () => {
+  mockApi({
+    "GET /api/status": () => new Response(JSON.stringify({ detail: "Database is down" }), { status: 503 }),
+  });
+  render(<StatusPageContainer />);
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("Could not load the status: Database is down");
 });
