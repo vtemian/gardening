@@ -18,9 +18,8 @@ an anecdote, and the transcript of the first one was lost. Nothing here is a res
 - `analysis/pilot-02.md`: Codex CLI 0.171.0 with GPT-6.2-Sol, and a side-by-side count.
 - `NOTES.md`: observations as they come, each marked as a claim or as measured.
 
-- `apps/fable-5.2` and `apps/sol-6.2`: what each agent wrote, unchanged.
-- `seedbed/`: the same two apps before and after each agent ran the `/seedbed` skill on its
-  own app, ready to run or to hand to another agent.
+- `apps/`: the two apps, one directory per stage. `apps/initial` is what each agent wrote,
+  unchanged; `apps/seedbed` is the same code after the agent ran the `/seedbed` skill on it.
 
 The transcripts are not in the repo yet.
 
