@@ -1,0 +1,31 @@
+{
+ "blank_after_def": {},
+ "blank_after_return": {},
+ "block_spacing": {},
+ "classes": {},
+ "cognitive_complexity": {},
+ "format": {},
+ "function_size": {},
+ "mypy": {
+  "app/tasks.py::Untyped decorator makes function \"check_monitor\" untyped  [untyped-decorator]": 1,
+  "app/tasks.py::Untyped decorator makes function \"dispatch_due_checks\" untyped  [untyped-decorator]": 1,
+  "app/tasks.py::Untyped decorator makes function \"prune_old_checks\" untyped  [untyped-decorator]": 1
+ },
+ "named_intermediates": {},
+ "names": {},
+ "nested_sequences": {},
+ "nesting": {},
+ "no_any": {},
+ "no_coercion": {},
+ "no_comments": {},
+ "no_deps_bags": {},
+ "no_docstrings": {},
+ "noqa": {},
+ "one_liners": {},
+ "private_names": {},
+ "ruff": {},
+ "short_funcs": {},
+ "sql_text": {},
+ "tool_calls": {},
+ "unused": {}
+}

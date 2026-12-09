@@ -1,13 +1,14 @@
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app import api, db
+from app import api, db, models
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
-    db.init_db()
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    models.TABLES.create_all(db.engine)
     yield
 
 

@@ -3,24 +3,30 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, HttpUrl, StringConstraints, TypeAdapter
 
+URL_MAX_LENGTH = 2048
+URL_TOO_LONG = "URL is too long"
+
 Interval = Literal[1, 5, 15]
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 
-_http_url = TypeAdapter(HttpUrl)
+http_url_with_host = TypeAdapter(HttpUrl)
 
 
-def _validate_url(value: str) -> str:
-    value = value.strip()
-    if len(value) > 2048:
-        raise ValueError("URL is too long")
-    _http_url.validate_python(value)  # http(s) scheme and a host are required
-    return value
+def validate_url(value: str) -> str:
+    stripped = value.strip()
+    if len(stripped) > URL_MAX_LENGTH:
+        raise ValueError(URL_TOO_LONG)
+
+    http_url_with_host.validate_python(stripped)
+
+    return stripped
 
 
-Url = Annotated[str, AfterValidator(_validate_url)]
+Url = Annotated[str, AfterValidator(validate_url)]
 
-# What an admin sees; "paused" overrides the stored state.
 MonitorStatus = Literal["pending", "up", "down", "paused"]
+
+monitor_status = TypeAdapter[MonitorStatus](MonitorStatus)
 
 
 class MonitorCreate(BaseModel):
@@ -60,9 +66,6 @@ class IncidentRead(BaseModel):
     id: int
     started_at: datetime
     resolved_at: datetime | None
-
-
-# --- Public status page: names only, never URLs. ---
 
 
 class PublicMonitor(BaseModel):

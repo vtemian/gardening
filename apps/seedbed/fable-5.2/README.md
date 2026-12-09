@@ -58,6 +58,18 @@ The backend tests can also run against PostgreSQL by setting
 `TEST_DATABASE_URL`. They drop every table in that database, so give them a
 database of their own, never the development one.
 
+## Lint
+
+The backend has one gate, run from `backend/`:
+
+```sh
+make check   # make lint (python -m seedbed: formatting, ruff, mypy --strict, house rules) + make test
+```
+
+It expects the virtualenv at `backend/.venv`; elsewhere pass the interpreter,
+`make check PYTHON=python`. Run `pre-commit install` once per clone so the
+gate runs on every commit. The rules are listed in `backend/AGENTS.md`.
+
 ## How it works
 
 ```
@@ -88,6 +100,19 @@ Behaviour worth knowing:
   it right away and it needs 2 new failures to be down again.
 - **Deleting** a monitor also deletes its checks and incidents, so they
   disappear from the status page history.
+- **Changing the URL** of a monitor resets its failure streak and checks the
+  new URL right away; an open incident stays open until the new URL passes.
+  **Changing the interval** counts from the last check, not after the old wait.
+- A check result is dropped when its monitor was deleted, paused or pointed at
+  another URL while the request was in flight. No database transaction is held
+  open during the request.
+- Queued work does not pile up while the worker is away: a scheduler run
+  expires after 10 seconds and a queued check after one interval. A monitor
+  that is checked more than 20 seconds late restarts its cadence from then.
+- Timestamps are stored as timezone-aware UTC; naive datetimes are rejected
+  (SQLite drops the timezone, so it is put back on read).
+- The tests do not run the app's startup, which would create the tables in the
+  real database.
 - Overall status: *operational* when no active monitor is down, *partial
   outage* when some are, *major outage* when all are.
 - Checks older than 30 days are deleted every night (03:00 UTC).
@@ -109,6 +134,7 @@ backend/app/
   celery_app.py  Celery configuration and beat schedule
   tasks.py       Celery tasks
 backend/tests/
+backend/seedbed/   the lint checks and their baseline
 frontend/src/
   pages/         StatusPage, AdminPage, MonitorDetailPage (+ tests)
   components/    MonitorForm, StatusBadge

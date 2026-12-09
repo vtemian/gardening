@@ -1,7 +1,8 @@
 from datetime import timedelta
 
 import pytest
-from sqlmodel import select
+from fastapi.testclient import TestClient
+from sqlmodel import Session, select
 
 from app.models import Check, Incident, Monitor, utcnow
 
@@ -10,13 +11,14 @@ from .helpers import FAIL, OK, make_monitor, record
 VALID = {"name": "Website", "url": "https://example.com/", "interval_minutes": 5}
 
 
-def create(client, **overrides):
+def create(client: TestClient, **overrides: object) -> dict[str, object]:
     response = client.post("/api/monitors", json=VALID | overrides)
     assert response.status_code == 201, response.text
+
     return response.json()
 
 
-def test_create_and_list_monitor(client):
+def test_create_and_list_monitor(client: TestClient) -> None:
     created = create(client)
     assert created["name"] == "Website"
     assert created["url"] == "https://example.com/"
@@ -41,17 +43,17 @@ def test_create_and_list_monitor(client):
         {"url": "https://"},
     ],
 )
-def test_create_rejects_invalid_input(client, overrides):
+def test_create_rejects_invalid_input(client: TestClient, overrides: dict[str, object]) -> None:
     assert client.post("/api/monitors", json=VALID | overrides).status_code == 422
     assert client.get("/api/monitors").json() == []
 
 
 @pytest.mark.parametrize("interval", [1, 5, 15])
-def test_allowed_intervals(client, interval):
+def test_allowed_intervals(client: TestClient, interval: int) -> None:
     assert create(client, interval_minutes=interval)["interval_minutes"] == interval
 
 
-def test_update_monitor(client):
+def test_update_monitor(client: TestClient) -> None:
     monitor = create(client)
     response = client.patch(
         f"/api/monitors/{monitor['id']}",
@@ -64,13 +66,12 @@ def test_update_monitor(client):
         "http://other.example.com/x",
         15,
     )
-    # Partial update keeps the other fields.
-    body = client.patch(f"/api/monitors/{monitor['id']}", json={"name": "Again"}).json()
-    assert (body["name"], body["interval_minutes"]) == ("Again", 15)
+    partially_updated = client.patch(f"/api/monitors/{monitor['id']}", json={"name": "Again"}).json()
+    assert (partially_updated["name"], partially_updated["interval_minutes"]) == ("Again", 15)
     assert client.patch(f"/api/monitors/{monitor['id']}", json={"interval_minutes": 3}).status_code == 422
 
 
-def test_shortening_the_interval_takes_effect_without_waiting_the_old_one(client, session):
+def test_shortening_the_interval_takes_effect_without_waiting_the_old_one(client: TestClient, session: Session) -> None:
     monitor = make_monitor(session, interval_minutes=15)
     now = utcnow()
     record(session, monitor, OK, now)
@@ -81,31 +82,34 @@ def test_shortening_the_interval_takes_effect_without_waiting_the_old_one(client
     assert monitor.next_check_at == now + timedelta(minutes=1)
 
 
-def test_pause_and_resume(client):
+def test_pause_and_resume(client: TestClient) -> None:
     monitor = create(client)
     paused = client.post(f"/api/monitors/{monitor['id']}/pause").json()
     assert paused["paused"] is True and paused["status"] == "paused"
-    assert client.post(f"/api/monitors/{monitor['id']}/pause").status_code == 200  # idempotent
+    pausing_again = client.post(f"/api/monitors/{monitor['id']}/pause")
+    assert pausing_again.status_code == 200
     resumed = client.post(f"/api/monitors/{monitor['id']}/resume").json()
     assert resumed["paused"] is False and resumed["status"] == "pending"
 
 
-def test_delete_monitor_removes_its_history(client, session):
+def test_delete_monitor_removes_its_history(client: TestClient, session: Session) -> None:
     monitor = make_monitor(session)
     keep = make_monitor(session, name="keep")
     now = utcnow()
-    for m in (monitor, keep):
-        record(session, m, FAIL, now)
-        record(session, m, FAIL, now)
+
+    for down_monitor in (monitor, keep):
+        record(session, down_monitor, FAIL, now)
+        record(session, down_monitor, FAIL, now)
+
     assert client.delete(f"/api/monitors/{monitor.id}").status_code == 204
     assert client.get(f"/api/monitors/{monitor.id}").status_code == 404
     session.expire_all()
-    assert {c.monitor_id for c in session.exec(select(Check)).all()} == {keep.id}
-    assert {i.monitor_id for i in session.exec(select(Incident)).all()} == {keep.id}
-    assert [m.id for m in session.exec(select(Monitor)).all()] == [keep.id]
+    assert {check.monitor_id for check in session.exec(select(Check)).all()} == {keep.id}
+    assert {incident.monitor_id for incident in session.exec(select(Incident)).all()} == {keep.id}
+    assert [left.id for left in session.exec(select(Monitor)).all()] == [keep.id]
 
 
-def test_unknown_monitor_is_404(client):
+def test_unknown_monitor_is_404(client: TestClient) -> None:
     for method, path in [
         ("get", "/api/monitors/1"),
         ("patch", "/api/monitors/1"),
@@ -119,18 +123,20 @@ def test_unknown_monitor_is_404(client):
         assert getattr(client, method)(path, **kwargs).status_code == 404, path
 
 
-def test_recent_checks_and_incident_history(client, session):
+def test_recent_checks_and_incident_history(client: TestClient, session: Session) -> None:
     monitor = make_monitor(session)
     other = make_monitor(session, name="other")
     now = utcnow()
     outcomes = [OK, FAIL, FAIL, OK]
-    for i, outcome in enumerate(outcomes):
-        record(session, monitor, outcome, now - timedelta(minutes=len(outcomes) - i))
+
+    for index, outcome in enumerate(outcomes):
+        record(session, monitor, outcome, now - timedelta(minutes=len(outcomes) - index))
+
     record(session, other, OK, now)
 
-    checks = client.get(f"/api/monitors/{monitor.id}/checks").json()
-    assert [c["passed"] for c in checks] == [True, False, False, True]  # newest first
-    assert checks[1]["status_code"] == 500 and checks[1]["response_time_ms"] == 42
+    newest_first = client.get(f"/api/monitors/{monitor.id}/checks").json()
+    assert [check["passed"] for check in newest_first] == [True, False, False, True]
+    assert newest_first[1]["status_code"] == 500 and newest_first[1]["response_time_ms"] == 42
     assert len(client.get(f"/api/monitors/{monitor.id}/checks?limit=2").json()) == 2
 
     [incident] = client.get(f"/api/monitors/{monitor.id}/incidents").json()
@@ -139,44 +145,41 @@ def test_recent_checks_and_incident_history(client, session):
     assert client.get(f"/api/monitors/{monitor.id}").json()["uptime_24h"] == 50.0
 
 
-# --- Public status page ---
-
-
-def test_status_page_with_no_monitors(client):
+def test_status_page_with_no_monitors(client: TestClient) -> None:
     body = client.get("/api/status").json()
     assert body["overall"] == "unknown"
     assert body["monitors"] == body["open_incidents"] == body["recent_incidents"] == []
 
 
-def test_status_page_overall_status(client, session):
+def test_status_page_overall_status(client: TestClient, session: Session) -> None:
     now = utcnow()
-    a = make_monitor(session, name="A")
-    b = make_monitor(session, name="B")
-    record(session, a, OK, now)
-    record(session, b, OK, now)
+    first = make_monitor(session, name="A")
+    second = make_monitor(session, name="B")
+    record(session, first, OK, now)
+    record(session, second, OK, now)
     assert client.get("/api/status").json()["overall"] == "operational"
 
-    record(session, a, FAIL, now)
-    assert client.get("/api/status").json()["overall"] == "operational"  # one failure is not down
-    record(session, a, FAIL, now)
+    record(session, first, FAIL, now)
+    after_one_failure = client.get("/api/status").json()
+    assert after_one_failure["overall"] == "operational"
+    record(session, first, FAIL, now)
     body = client.get("/api/status").json()
     assert body["overall"] == "partial_outage"
-    assert {m["name"]: m["status"] for m in body["monitors"]} == {"A": "down", "B": "up"}
-    assert [i["monitor_name"] for i in body["open_incidents"]] == ["A"]
+    assert {monitor["name"]: monitor["status"] for monitor in body["monitors"]} == {"A": "down", "B": "up"}
+    assert [incident["monitor_name"] for incident in body["open_incidents"]] == ["A"]
 
-    record(session, b, FAIL, now)
-    record(session, b, FAIL, now)
+    record(session, second, FAIL, now)
+    record(session, second, FAIL, now)
     assert client.get("/api/status").json()["overall"] == "major_outage"
 
-    # A paused monitor does not count towards the overall status.
-    client.post(f"/api/monitors/{a.id}/pause")
-    client.post(f"/api/monitors/{b.id}/pause")
-    body = client.get("/api/status").json()
-    assert body["overall"] == "unknown"
-    assert body["open_incidents"] == []
+    client.post(f"/api/monitors/{first.id}/pause")
+    client.post(f"/api/monitors/{second.id}/pause")
+    all_paused = client.get("/api/status").json()
+    assert all_paused["overall"] == "unknown"
+    assert all_paused["open_incidents"] == []
 
 
-def test_status_page_uptime_covers_last_24_hours(client, session):
+def test_status_page_uptime_covers_last_24_hours(client: TestClient, session: Session) -> None:
     monitor = make_monitor(session)
     now = utcnow()
     record(session, monitor, FAIL, now - timedelta(hours=25))
@@ -188,30 +191,35 @@ def test_status_page_uptime_covers_last_24_hours(client, session):
     assert public["uptime_24h"] == 75.0
 
 
-def test_status_page_incident_history_covers_last_7_days(client, session):
+def test_status_page_incident_history_covers_last_7_days(client: TestClient, session: Session) -> None:
     monitor = make_monitor(session, name="API")
     now = utcnow()
 
-    def outage(start: timedelta, end: timedelta | None):
+    def outage(start: timedelta, end: timedelta | None) -> None:
         record(session, monitor, FAIL, now - start)
         record(session, monitor, FAIL, now - start)
+
         if end is not None:
             record(session, monitor, OK, now - end)
 
-    outage(timedelta(days=10), timedelta(days=9))  # too old
-    outage(timedelta(days=8), timedelta(days=6))  # ended within the window
-    outage(timedelta(days=2), timedelta(days=1))
-    outage(timedelta(hours=1), None)  # still open
+    too_old = (timedelta(days=10), timedelta(days=9))
+    ended_within_the_window = (timedelta(days=8), timedelta(days=6))
+    recent = (timedelta(days=2), timedelta(days=1))
+    still_open = (timedelta(hours=1), None)
+    outage(*too_old)
+    outage(*ended_within_the_window)
+    outage(*recent)
+    outage(*still_open)
 
     body = client.get("/api/status").json()
     assert len(body["open_incidents"]) == 1
-    recent = body["recent_incidents"]
-    assert len(recent) == 3
-    assert [i["resolved_at"] is None for i in recent] == [True, False, False]  # newest first
-    assert all(i["monitor_name"] == "API" for i in recent)
+    newest_first = body["recent_incidents"]
+    assert len(newest_first) == 3
+    assert [incident["resolved_at"] is None for incident in newest_first] == [True, False, False]
+    assert all(incident["monitor_name"] == "API" for incident in newest_first)
 
 
-def test_status_page_never_exposes_urls(client, session):
+def test_status_page_never_exposes_urls(client: TestClient, session: Session) -> None:
     monitor = make_monitor(session, name="Billing", url="https://secret.example.com/health")
     now = utcnow()
     record(session, monitor, FAIL, now)

@@ -1,37 +1,44 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
-from sqlalchemy import DateTime, Index, text
+from sqlalchemy import DateTime, Dialect, Index, text
 from sqlalchemy.types import TypeDecorator
 from sqlmodel import Field, SQLModel
 
+NAIVE_DATETIME = "naive datetime not allowed"
+
+STATUS_PENDING = "pending"
+STATUS_UP = "up"
+STATUS_DOWN = "down"
+
+TABLES = SQLModel.metadata
+
+
+class UnsavedRowError(Exception):
+    pass
+
 
 def utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
-class UTCDateTime(TypeDecorator):
-    """Timezone-aware UTC datetimes on every database (SQLite drops the tz)."""
-
+class UTCDateTime(TypeDecorator[datetime]):
     impl = DateTime(timezone=True)
     cache_ok = True
 
-    def process_bind_param(self, value, dialect):
+    def process_bind_param(self, value: datetime | None, _dialect: Dialect) -> datetime | None:
         if value is None:
             return None
+
         if value.tzinfo is None:
-            raise ValueError("naive datetime not allowed")
-        return value.astimezone(timezone.utc)
+            raise ValueError(NAIVE_DATETIME)
 
-    def process_result_value(self, value, dialect):
+        return value.astimezone(UTC)
+
+    def process_result_value(self, value: datetime | None, _dialect: Dialect) -> datetime | None:
         if value is not None and value.tzinfo is None:
-            value = value.replace(tzinfo=timezone.utc)
+            return value.replace(tzinfo=UTC)
+
         return value
-
-
-# Stored monitor states. "paused" is a separate flag, see Monitor.paused.
-STATUS_PENDING = "pending"  # no conclusive check yet
-STATUS_UP = "up"
-STATUS_DOWN = "down"
 
 
 class Monitor(SQLModel, table=True):
@@ -57,7 +64,7 @@ class Check(SQLModel, table=True):
     monitor_id: int = Field(foreign_key="monitors.id", ondelete="CASCADE")
     checked_at: datetime = Field(sa_type=UTCDateTime)
     passed: bool
-    status_code: int | None = None  # None when no HTTP response was received
+    status_code: int | None = None
     response_time_ms: int
     error: str | None = Field(default=None, max_length=200)
 
@@ -65,7 +72,6 @@ class Check(SQLModel, table=True):
 class Incident(SQLModel, table=True):
     __tablename__ = "incidents"
     __table_args__ = (
-        # At most one open incident per monitor.
         Index(
             "uq_incidents_one_open_per_monitor",
             "monitor_id",
@@ -80,3 +86,10 @@ class Incident(SQLModel, table=True):
     monitor_id: int = Field(foreign_key="monitors.id", ondelete="CASCADE")
     started_at: datetime = Field(sa_type=UTCDateTime)
     resolved_at: datetime | None = Field(default=None, sa_type=UTCDateTime)
+
+
+def saved_id(row: Monitor | Check | Incident) -> int:
+    if row.id is None:
+        raise UnsavedRowError(type(row).__name__)
+
+    return row.id

@@ -13,7 +13,6 @@ celery_app.conf.update(
         "dispatch-due-checks": {
             "task": "app.tasks.dispatch_due_checks",
             "schedule": config.DISPATCH_EVERY_SECONDS,
-            # Do not pile up while the worker is away.
             "options": {"expires": config.DISPATCH_EVERY_SECONDS},
         },
         "prune-old-checks": {
