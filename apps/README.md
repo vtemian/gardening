@@ -7,7 +7,7 @@ directory is the history of the code.
 | stage | what happened | see the change |
 | --- | --- | --- |
 | [`initial/`](initial) | each agent built the app from [`prompts/00-app.md`](../prompts/00-app.md) in an empty repository | |
-| [`seedbed/`](seedbed) | each agent ran the [`/seedbed`](https://github.com/vtemian/skills/tree/seedbed/skills/seedbed) skill on its own app: strict rules installed as scripts, then every finding fixed | `git log -p -- apps/seedbed/fable-5.2`, or `diff -ru apps/initial/fable-5.2 apps/seedbed/fable-5.2` |
+| [`seedbed/`](seedbed) | each agent ran the [`/seedbed`](https://github.com/vtemian/skills/tree/seedbed/skills/seedbed) skill on its own app, first on the Python backend and then on the TypeScript frontend: strict rules installed as scripts, then every finding fixed | `git log -p -- apps/seedbed/fable-5.2/backend` (or `/frontend`), or `diff -ru apps/initial/fable-5.2 apps/seedbed/fable-5.2` |
 
 Nothing in these directories was edited, formatted or fixed by a person.
 
@@ -37,18 +37,34 @@ The reading of both is in [`analysis/`](../analysis), where `pilot-01` is `fable
 
 ## seedbed
 
+Two runs per app, each a commit of its own: the backend first, the frontend later.
 Each agent worked on a copy of the app its own model had generated, on a laptop rather than
 in the container, with the skill installed. One run each, so this is an example, not a result.
+
+Backend (Python, 26 checks):
 
 | | findings before | new findings after | left in the baseline | tests | files changed | time |
 | --- | --- | --- | --- | --- | --- | --- |
 | `fable-5.2` | 199 | 0 | 3 (mypy, untyped Celery decorators) | 51 pass | 17, +427 −366 | 7m52s |
 | `sol-6.2` | 107 | 0 | 0 | 11 pass | 6, +333 −195 | 8m8s |
 
-The file counts are for files that already existed; each backend also gained a `seedbed/`
-folder with the checks, and the wiring around it (Makefile, pre-commit, `AGENTS.md`).
+Frontend (TypeScript and React, 37 checks):
 
-To run the gate, with Python 3.12, from `seedbed/fable-5.2/backend` or `seedbed/sol-6.2/backend`:
+| | findings before | new findings after | left in the baseline | tests | files changed | time |
+| --- | --- | --- | --- | --- | --- | --- |
+| `fable-5.2` | 113 | 0 | 2 (accessibility) | 17 pass | 11, +222 −434 | 9m27s |
+| `sol-6.2` | 63 | 0 | 1 (accessibility) | 3 pass | 3, +501 −384 | 11m35s |
+
+The file counts are for files that already existed. Each side also gained a `seedbed/`
+folder with the checks and the wiring around it (Makefile or npm scripts, pre-commit,
+`AGENTS.md`), and the frontends were split into many new files: 39 source files in
+`fable-5.2` and 31 in `sol-6.2`, where `sol-6.2` had started with all ten components in
+one `main.tsx`. The frontend counts before the run were taken without a strict oxlint
+configuration, so they understate what the gate enforces afterwards. In the frontend
+commits, `oxlint`, `oxfmt`, `knip` and `dependency-cruiser` in `package.json` and the
+lockfile were installed by hand before the run, because the agents had no network.
+
+To run a gate, with Python 3.12, from `seedbed/fable-5.2/backend` or `seedbed/sol-6.2/backend`:
 
 ```bash
 python3.12 -m venv .venv
@@ -56,10 +72,18 @@ python3.12 -m venv .venv
 make check          # make lint (python -m seedbed) and make test (pytest)
 ```
 
-`python -m seedbed list` names the checks and `python -m seedbed survey` counts findings per
-check without failing. The settings are in `pyproject.toml` under `[tool.seedbed]`.
+And with Node 22 or newer, from `seedbed/fable-5.2/frontend` or `seedbed/sol-6.2/frontend`:
+
+```bash
+npm ci
+npm run check       # npm run lint (node seedbed/run.mjs) and npm test
+```
+
+`python -m seedbed list` and `node seedbed/run.mjs list` name the checks; `survey` in place
+of `list` counts findings per check without failing. The settings are in `pyproject.toml`
+under `[tool.seedbed]` and in `package.json` under `"seedbed"`.
 
 To put an agent to work: open it in a copy of a `seedbed/` app and ask for a feature. The
-project tells the agent about the gate in `AGENTS.md`, and `make check` fails on anything new
-that breaks a rule. To repeat the stage itself, install the skill, open the agent in a copy
-of an `initial/` app and type `/seedbed`.
+project tells the agent about the gates in `AGENTS.md`, and the check command fails on
+anything new that breaks a rule. To repeat the stage itself, install the skill, open the
+agent in a copy of an `initial/` app and type `/seedbed`.
