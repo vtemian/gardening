@@ -1,0 +1,47 @@
+export const CHECKS = {
+  format: 'every file is formatted (oxfmt, or prettier when the project uses it)',
+  oxlint: 'the linter rules, as set in .oxlintrc.json (oxlint)',
+  tsc: 'the code type-checks (tsc, with the strict flags in tsconfig.json)',
+  unused: 'no unused files, exports, types or dependencies (knip)',
+  imports: 'no import cycles, orphans or unresolvable imports, and the layer rules (dependency-cruiser)',
+  no_comments: 'no comments; only tool directives that carry a reason',
+  no_docstrings: 'no JSDoc blocks',
+  suppressions: 'every lint or type suppression names its rule and a reason; no @ts-ignore, no @ts-nocheck',
+  names: 'no one-letter or welded names; get* never returns nothing, find* may; no Manager/Helper/Data types',
+  private_names: 'no leading underscore on functions, variables, members or types',
+  function_size: 'a function is at most 60 lines and holds at most 8 local names',
+  cognitive_complexity: "a function's cognitive complexity is at most 15",
+  nesting: 'control flow at most one level deep inside a function',
+  short_funcs: 'a private helper under three statements with one call site is inlined',
+  one_liners: 'no one-statement function in production code unless something forces it to exist',
+  classes: 'classes only as errors or listed adapters; everything else is functions and plain data',
+  blank_after_def: 'a function body starts on the line after its signature',
+  blank_after_return: 'a blank line follows a block that ends by returning',
+  blank_before_return: 'a blank line comes before a return or a throw that is not first in its block',
+  block_spacing: 'a block is separated from its neighbours by a blank line',
+  named_intermediates: 'a fallback is named before it is read; no callback that mutates its argument',
+  nested_sequences: 'no tuple inside a collection type, no list of lists, no read by position',
+  no_any: 'no any in production code outside a listed library boundary',
+  no_cast: 'no `as` assertion and no non-null `!`; a claim about a type is checked at runtime or not made',
+  no_coercion: 'unknown data is parsed once where it enters; nothing converts it with a fallback later',
+  no_deps_bags: 'no *Deps or *Runtime types or parameters',
+  sql_text: 'SQL text only in the modules that own it',
+  tool_calls: 'an external program is spawned only from the module that owns it',
+  jsx_handlers: 'a handler with a body is a named function, not an arrow written inside JSX',
+  component_files: 'one component per .tsx file, named after the file',
+  components_never_await: 'a .tsx file holds components and nothing that awaits, catches or chains a promise',
+  hooks_in_containers: 'hooks are called in *-container.tsx files; other components only take props',
+  raw_controls: 'no raw input, textarea, select or svg outside the UI kit',
+  toasts_in_mutations: 'a toast is called only from a mutation callback',
+  inline_styles: 'an inline style sets only --custom-properties; index.html has no inline style, handler or stray script',
+  query_states: 'every query reads its error state, and a sibling test answers it with a 5xx',
+  generated_wire_types: 'API calls name their wire types from the generated module',
+}
+export const NEEDS_SETTINGS = {
+  tool_calls: '"tool_calls": { "owners": { "ffmpeg": ["src/media.ts"] } } names each program and its owner files',
+  generated_wire_types: '"generated_wire_types": { "callers": ["request"], "module": "@/shared/generated" } names the API functions',
+}
+
+export async function loaded(name) {
+  return import(`./check_${name}.mjs`)
+}

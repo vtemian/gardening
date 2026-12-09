@@ -1,0 +1,5 @@
+{
+ "oxlint": {
+  "src/pages/MonitorForm.tsx::jsx-a11y(no-autofocus) The `autoFocus` attribute is found here, which can cause usability issues for sighted and non-sighted users.": 1
+ }
+}

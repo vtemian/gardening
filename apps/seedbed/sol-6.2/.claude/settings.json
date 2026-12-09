@@ -7,6 +7,10 @@
           {
             "type": "command",
             "command": "backend=$(cd \"$CLAUDE_PROJECT_DIR/backend\" && pwd -P) || exit 0; python=\"$backend/.venv/bin/python\"; [ -x \"$python\" ] || exit 0; path=$(\"$python\" -c 'import json, os, sys; path = json.load(sys.stdin).get(\"tool_input\", {}).get(\"file_path\"); print(os.path.realpath(path) if path else \"\")'); case \"$path\" in \"$backend\"/app/*.py|\"$backend\"/tests/*.py) cd \"$backend\" && \"$python\" -m ruff format --quiet -- \"$path\" ;; esac"
+          },
+          {
+            "type": "command",
+            "command": "project=\"$CLAUDE_PROJECT_DIR\"; if [ -d \"$project/frontend\" ]; then project=\"$project/frontend\"; fi; frontend=$(cd \"$project\" && pwd -P) || exit 0; formatter=\"$frontend/node_modules/.bin/oxfmt\"; [ -x \"$formatter\" ] || exit 0; path=$(jq -r '.tool_input.file_path // empty'); case \"$path\" in \"$frontend\"/src/*.ts|\"$frontend\"/src/*.tsx|\"$frontend\"/src/*.css|\"$frontend\"/tests/*.mjs|\"$frontend\"/vite.config.ts|\"$frontend\"/index.html) cd \"$frontend\" && \"$formatter\" -- \"$path\" ;; esac"
           }
         ]
       }

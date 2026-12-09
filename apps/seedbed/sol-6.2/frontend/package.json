@@ -4,7 +4,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite --strictPort",
-    "build": "tsc --noEmit && vite build"
+    "build": "tsc --noEmit && vite build",
+    "lint": "node seedbed/run.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.mjs",
+    "check": "npm run lint && npm test"
   },
   "dependencies": {
     "lucide-react": "0.468.0",
@@ -17,7 +21,115 @@
     "@types/react": "19.0.10",
     "@types/react-dom": "19.0.4",
     "@vitejs/plugin-react": "4.4.1",
+    "dependency-cruiser": "^18.9.1",
+    "knip": "^6.55.0",
+    "oxfmt": "^0.82.0",
+    "oxlint": "^1.97.0",
     "typescript": "5.8.3",
     "vite": "6.4.6"
+  },
+  "seedbed": {
+    "roots": [
+      "src",
+      "vite.config.ts"
+    ],
+    "checks": [
+      "format",
+      "oxlint",
+      "tsc",
+      "unused",
+      "imports",
+      "no_comments",
+      "no_docstrings",
+      "suppressions",
+      "names",
+      "private_names",
+      "function_size",
+      "cognitive_complexity",
+      "nesting",
+      "short_funcs",
+      "one_liners",
+      "classes",
+      "blank_after_def",
+      "blank_after_return",
+      "blank_before_return",
+      "block_spacing",
+      "named_intermediates",
+      "nested_sequences",
+      "no_any",
+      "no_cast",
+      "no_coercion",
+      "no_deps_bags",
+      "sql_text",
+      "tool_calls",
+      "jsx_handlers",
+      "component_files",
+      "components_never_await",
+      "hooks_in_containers",
+      "raw_controls",
+      "toasts_in_mutations",
+      "inline_styles",
+      "query_states",
+      "generated_wire_types"
+    ],
+    "format": {
+      "roots": [
+        "src",
+        "tests",
+        "vite.config.ts",
+        "index.html",
+        "package.json",
+        "tsconfig.json",
+        ".oxlintrc.json",
+        ".oxfmtrc.json",
+        "knip.json",
+        ".dependency-cruiser.cjs"
+      ]
+    },
+    "oxlint": {
+      "roots": [
+        "src",
+        "tests",
+        "vite.config.ts"
+      ]
+    },
+    "imports": {
+      "roots": [
+        "src"
+      ]
+    },
+    "hooks_in_containers": {
+      "containers": [
+        "**/*-container.tsx",
+        "**/*Container.tsx",
+        "src/main.tsx"
+      ]
+    },
+    "raw_controls": {
+      "kit": [
+        "src/ui/**"
+      ]
+    },
+    "tool_calls": {
+      "owners": {}
+    },
+    "query_states": {
+      "queries": [
+        "useQuery",
+        "useInfiniteQuery",
+        "useSuspenseQuery",
+        "useApi"
+      ]
+    },
+    "generated_wire_types": {
+      "callers": [
+        "api",
+        "useApi"
+      ],
+      "module": "../generated/wire-types",
+      "owners": [
+        "src/use-api.ts"
+      ]
+    }
   }
 }
