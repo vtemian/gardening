@@ -1,9 +1,0 @@
-repos:
-  - repo: local
-    hooks:
-      - id: seedbed
-        name: Seedbed
-        entry: make -C backend lint
-        language: system
-        pass_filenames: false
-        files: '(^backend/.*\.py$|^backend/(pyproject\.toml|Makefile|requirements(-dev)?\.txt|seedbed/baseline\.json)$|^\.pre-commit-config\.yaml$)'

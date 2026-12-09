@@ -8,8 +8,8 @@ and the worker will request any URL it is given.
 
 | directory | agent | model | date | step commit |
 | --- | --- | --- | --- | --- |
-| [`fable-5.2/`](fable-5.2) | Claude Code 2.1.330 | `claude-fable-5-2` | 2026-11-22 | `4fee767` |
-| [`sol-6.2/`](sol-6.2) | Codex CLI 0.171.0 | `gpt-6.2-sol` | 2026-11-22 | `d952471` |
+| [`initial/fable-5.2/`](initial/fable-5.2) | Claude Code 2.1.330 | `claude-fable-5-2` | 2026-11-22 | `4fee767` |
+| [`initial/sol-6.2/`](initial/sol-6.2) | Codex CLI 0.171.0 | `gpt-6.2-sol` | 2026-11-22 | `d952471` |
 
 Both ran from the same prompt in an empty repository, in a fresh Docker container with an
 empty home directory: no `AGENTS.md` or `CLAUDE.md`, no custom skills, rules or plugins.

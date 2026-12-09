@@ -1,8 +1,0 @@
-__pycache__/
-*.pyc
-.pytest_cache/
-.venv/
-node_modules/
-dist/
-celerybeat-schedule*
-.env
