@@ -35,3 +35,6 @@ class Incident(SQLModel, table=True):
     monitor_id: int = Field(foreign_key="monitor.id", ondelete="CASCADE", index=True)
     opened_at: datetime
     resolved_at: datetime | None = None
+
+
+metadata = SQLModel.metadata

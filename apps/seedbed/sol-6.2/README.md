@@ -34,3 +34,16 @@ docker compose run --rm --no-deps frontend npm run build
 ```
 
 The backend suite uses an isolated SQLite database and simulated HTTP responses. To run it directly with Python 3.11 or newer, install `backend/requirements.txt` into a virtual environment and run `python -m pytest -q` from `backend/`. To check the frontend directly, run `npm ci` and `npm run build` from `frontend/`.
+
+## Backend quality checks
+
+From the repository root, use `backend/.venv` as the development environment:
+
+```sh
+backend/.venv/bin/python -m pip install -r backend/requirements.txt -r backend/requirements-dev.txt
+backend/.venv/bin/python -m pre_commit install
+make -C backend check
+```
+
+`make -C backend lint` runs the same Seedbed gate as pre-commit. GitHub Actions
+runs the gate and the backend tests on pushes and pull requests.

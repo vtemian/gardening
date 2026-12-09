@@ -1,8 +1,9 @@
 import os
+from collections.abc import Iterator
 
-from sqlmodel import Session, SQLModel, create_engine
+from sqlmodel import Session, create_engine
 
-from . import models  # Register table metadata before creating the schema.
+from .models import metadata
 
 engine = create_engine(
     os.getenv("DATABASE_URL", "postgresql+psycopg://uptime:uptime@localhost:5432/uptime"),
@@ -10,10 +11,11 @@ engine = create_engine(
 )
 
 
-def init_db():
-    SQLModel.metadata.create_all(engine)
+def init_db() -> None:
+    with engine.begin() as connection:
+        metadata.create_all(connection)
 
 
-def get_session():
+def get_session() -> Iterator[Session]:
     with Session(engine) as session:
         yield session
