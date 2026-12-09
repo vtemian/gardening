@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "backend=$(cd \"$CLAUDE_PROJECT_DIR/backend\" && pwd -P) || exit 0; python=\"$backend/.venv/bin/python\"; [ -x \"$python\" ] || exit 0; path=$(\"$python\" -c 'import json, os, sys; path = json.load(sys.stdin).get(\"tool_input\", {}).get(\"file_path\"); print(os.path.realpath(path) if path else \"\")'); case \"$path\" in \"$backend\"/app/*.py|\"$backend\"/tests/*.py) cd \"$backend\" && \"$python\" -m ruff format --quiet -- \"$path\" ;; esac"
+          }
+        ]
+      }
+    ]
+  }
+}

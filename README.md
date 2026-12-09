@@ -19,6 +19,8 @@ an anecdote, and the transcript of the first one was lost. Nothing here is a res
 - `NOTES.md`: observations as they come, each marked as a claim or as measured.
 
 - `apps/fable-5.2` and `apps/sol-6.2`: what each agent wrote, unchanged.
+- `seedbed/`: the same two apps before and after each agent ran the `/seedbed` skill on its
+  own app, ready to run or to hand to another agent.
 
 The transcripts are not in the repo yet.
 

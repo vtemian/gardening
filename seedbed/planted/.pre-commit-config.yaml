@@ -1,0 +1,9 @@
+repos:
+  - repo: local
+    hooks:
+      - id: seedbed
+        name: seedbed (backend)
+        entry: make -C backend lint
+        language: system
+        pass_filenames: false
+        files: ^backend/(.*\.py|pyproject\.toml)$
