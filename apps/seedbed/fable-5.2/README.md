@@ -25,6 +25,9 @@ The source directories are mounted into the containers, and everything reloads
 when code changes: the API (uvicorn `--reload`), the Celery worker and beat
 (restarted by `watchfiles`) and the frontend (Vite hot reload).
 
+The browser only talks to the Vite dev server, which forwards `/api` to FastAPI
+(`API_PROXY_TARGET`, by default `http://localhost:8000`).
+
 After changing `backend/requirements*.txt` or `frontend/package.json`, rebuild
 with `docker compose up --build` (for the frontend, also add
 `--renew-anon-volumes` or remove the `frontend_node_modules` volume).
@@ -51,10 +54,6 @@ docker compose run --rm --no-deps frontend npm test
 docker compose run --rm --no-deps frontend npm run typecheck
 ```
 
-The frontend's lint gate (format, oxlint, tsc, knip, dependency-cruiser and the house
-rules in `frontend/AGENTS.md`) is `npm run lint` in `frontend/`; `npm run check` runs it
-with the tests.
-
 Without Docker: `pip install -r requirements-dev.txt && pytest` in `backend/`
 (Python 3.11+), and `npm ci && npm test` in `frontend/` (Node 22).
 
@@ -73,6 +72,14 @@ make check   # make lint (python -m seedbed: formatting, ruff, mypy --strict, ho
 It expects the virtualenv at `backend/.venv`; elsewhere pass the interpreter,
 `make check PYTHON=python`. Run `pre-commit install` once per clone so the
 gate runs on every commit. The rules are listed in `backend/AGENTS.md`.
+
+The frontend has one gate too, run from `frontend/` after `npm ci`:
+
+```sh
+npm run check   # npm run lint (node seedbed/run.mjs: oxfmt, oxlint, tsc, knip, dependency-cruiser, house rules) + npm test
+```
+
+The same pre-commit hook set runs it. The rules are listed in `frontend/AGENTS.md`.
 
 ## How it works
 

@@ -19,15 +19,23 @@ export function formatUptime(uptime: number | null): string {
     return "–";
   }
 
-  const roundedDown = Math.floor(uptime * 100) / 100;
+  const flooredToHundredths = Math.floor(uptime * 100) / 100;
 
-  return `${roundedDown.toFixed(2)}%`;
+  return `${flooredToHundredths.toFixed(2)}%`;
+}
+
+export function formatDateTime(iso: string): string {
+  const moment = new Date(iso);
+
+  return moment.toLocaleString(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
 }
 
 export function formatDuration(startIso: string, endIso: string | null, now = new Date()): string {
   const end = endIso ? new Date(endIso) : now;
   const minutes = Math.max(0, Math.round((end.getTime() - new Date(startIso).getTime()) / 60000));
-  const hours = Math.floor(minutes / 60);
 
   if (minutes < 1) {
     return "less than a minute";
@@ -36,6 +44,8 @@ export function formatDuration(startIso: string, endIso: string | null, now = ne
   if (minutes < 60) {
     return `${minutes} min`;
   }
+
+  const hours = Math.floor(minutes / 60);
 
   if (hours < 24) {
     return `${hours} h ${minutes % 60} min`;

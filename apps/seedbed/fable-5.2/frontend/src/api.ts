@@ -1,6 +1,6 @@
 export type MonitorStatus = "pending" | "up" | "down" | "paused";
 export type Interval = 1 | 5 | 15;
-export const INTERVALS: Interval[] = [1, 5, 15];
+export const INTERVALS: Array<Interval> = [1, 5, 15];
 
 export type Monitor = {
   id: number;
@@ -50,14 +50,20 @@ export type OverallStatus = "operational" | "partial_outage" | "major_outage" | 
 
 export type StatusReport = {
   overall: OverallStatus;
-  monitors: PublicMonitor[];
-  open_incidents: PublicIncident[];
-  recent_incidents: PublicIncident[];
+  monitors: Array<PublicMonitor>;
+  open_incidents: Array<PublicIncident>;
+  recent_incidents: Array<PublicIncident>;
   generated_at: string;
 };
 
-type ValidationIssue = { loc?: unknown[]; msg: string };
-type FailureBody = { detail?: string | ValidationIssue[] };
+type FastApiValidationIssue = {
+  loc?: Array<string | number>;
+  msg: string;
+};
+
+type FailureBody = {
+  detail?: string | Array<FastApiValidationIssue>;
+};
 
 class ApiError extends Error {
   constructor(
@@ -68,75 +74,61 @@ class ApiError extends Error {
   }
 }
 
-export function parseInterval(raw: string): Interval {
-  const found = INTERVALS.find((minutes) => minutes === Number(raw));
-
-  if (found === undefined) {
-    throw new Error(`"${raw}" is not a check interval`);
-  }
-
-  return found;
-}
-
-function describeIssue(issue: ValidationIssue): string {
+function issueText(issue: FastApiValidationIssue): string {
   const field = issue.loc?.[issue.loc.length - 1];
 
   return field && field !== "body" ? `${field}: ${issue.msg}` : issue.msg;
 }
 
-function describeFailure(body: FailureBody, fallback: string): string {
+function detailText(body: FailureBody, fallback: string): string {
   if (typeof body.detail === "string") {
     return body.detail;
   }
 
   if (Array.isArray(body.detail)) {
-    return body.detail.map(describeIssue).join("; ");
+    return body.detail.map(issueText).join("; ");
   }
 
   return fallback;
 }
 
 async function errorMessage(response: Response): Promise<string> {
-  const fallback = `Request failed (${response.status})`;
+  const statusOnly = `Request failed (${response.status})`;
 
   try {
-    return describeFailure(await response.json(), fallback);
+    return detailText(await response.json(), statusOnly);
   } catch {
-    return fallback;
+    return statusOnly;
   }
 }
 
-async function send(path: string, method: string, body?: MonitorInput): Promise<Response> {
+async function request<TAnswer>(path: string, method = "GET", input?: MonitorInput): Promise<TAnswer> {
   const response = await fetch(`/api${path}`, {
     method,
-    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    headers: input === undefined ? undefined : { "Content-Type": "application/json" },
+    body: input === undefined ? undefined : JSON.stringify(input),
   });
 
   if (!response.ok) {
     throw new ApiError(await errorMessage(response), response.status);
   }
 
-  return response;
-}
+  const answer = response.status === 204 ? undefined : await response.json();
 
-async function request<T>(path: string, method = "GET", body?: MonitorInput): Promise<T> {
-  const response = await send(path, method, body);
-
-  return response.json();
+  return answer;
 }
 
 export const api = {
-  status: () => request<StatusReport>("/status"),
-  listMonitors: () => request<Monitor[]>("/monitors"),
-  getMonitor: (id: number) => request<Monitor>(`/monitors/${id}`),
-  createMonitor: (input: MonitorInput) => request<Monitor>("/monitors", "POST", input),
-  updateMonitor: (id: number, input: MonitorInput) => request<Monitor>(`/monitors/${id}`, "PATCH", input),
-  pauseMonitor: (id: number) => request<Monitor>(`/monitors/${id}/pause`, "POST"),
-  resumeMonitor: (id: number) => request<Monitor>(`/monitors/${id}/resume`, "POST"),
-  deleteMonitor: async (id: number): Promise<void> => {
-    await send(`/monitors/${id}`, "DELETE");
-  },
-  listChecks: (id: number) => request<Check[]>(`/monitors/${id}/checks`),
-  listIncidents: (id: number) => request<Incident[]>(`/monitors/${id}/incidents`),
+  status: (): Promise<StatusReport> => request<StatusReport>("/status"),
+  listMonitors: (): Promise<Array<Monitor>> => request<Array<Monitor>>("/monitors"),
+  getMonitor: (id: number): Promise<Monitor> => request<Monitor>(`/monitors/${id}`),
+  createMonitor: (input: MonitorInput): Promise<Monitor> => request<Monitor>("/monitors", "POST", input),
+  updateMonitor: (id: number, input: MonitorInput): Promise<Monitor> =>
+    request<Monitor>(`/monitors/${id}`, "PATCH", input),
+  pauseMonitor: (id: number): Promise<Monitor> => request<Monitor>(`/monitors/${id}/pause`, "POST"),
+  resumeMonitor: (id: number): Promise<Monitor> => request<Monitor>(`/monitors/${id}/resume`, "POST"),
+  deleteMonitor: (id: number): Promise<void> => request<void>(`/monitors/${id}`, "DELETE"),
+  listChecks: (id: number): Promise<Array<Check>> => request<Array<Check>>(`/monitors/${id}/checks`),
+  listIncidents: (id: number): Promise<Array<Incident>> =>
+    request<Array<Incident>>(`/monitors/${id}/incidents`),
 };

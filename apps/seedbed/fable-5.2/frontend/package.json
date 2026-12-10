@@ -1,7 +1,7 @@
 {
   "name": "uptime-frontend",
-  "private": true,
   "version": "0.1.0",
+  "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,7 +9,6 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "lint": "node seedbed/run.mjs",
-    "format": "oxfmt src vite.config.ts",
     "check": "npm run lint && npm test"
   },
   "dependencies": {
@@ -30,6 +29,7 @@
     "knip": "^6.55.0",
     "oxfmt": "^0.82.0",
     "oxlint": "^1.97.0",
+    "oxlint-tsgolint": "^7.0.2009",
     "typescript": "^5.7.2",
     "vite": "^6.0.3",
     "vitest": "^3.2.7"
@@ -50,6 +50,9 @@
       "suppressions",
       "names",
       "private_names",
+      "boolean_names",
+      "generic_names",
+      "file_names",
       "function_size",
       "cognitive_complexity",
       "nesting",
@@ -60,16 +63,22 @@
       "blank_after_return",
       "blank_before_return",
       "block_spacing",
-      "named_intermediates",
-      "nested_sequences",
       "no_any",
       "no_cast",
       "no_coercion",
+      "nested_sequences",
+      "named_intermediates",
+      "no_enums",
       "no_deps_bags",
       "sql_text",
       "tool_calls",
       "jsx_handlers",
+      "handler_names",
       "component_files",
+      "props_names",
+      "no_react_fc",
+      "state_from_props",
+      "hook_returns",
       "components_never_await",
       "hooks_in_containers",
       "raw_controls",
@@ -78,9 +87,13 @@
       "query_states",
       "generated_wire_types"
     ],
-    "raw_controls": {
-      "kit": [
-        "src/ui/**"
+    "oxlint": {
+      "type_aware": true
+    },
+    "hooks_in_containers": {
+      "containers": [
+        "**/*-container.tsx",
+        "src/main.tsx"
       ]
     },
     "query_states": {
@@ -92,15 +105,7 @@
       "callers": [
         "request"
       ],
-      "module": "./generated",
-      "owners": [
-        "src/api.ts"
-      ]
-    },
-    "imports": {
-      "roots": [
-        "src"
-      ]
+      "module": "./generated"
     }
   }
 }

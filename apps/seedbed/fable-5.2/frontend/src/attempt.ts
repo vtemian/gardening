@@ -1,9 +1,9 @@
-export type Outcome<T> = { ok: true; value: T } | { ok: false; message: string };
+export type Outcome<TValue> = { failure: null; value: TValue } | { failure: string };
 
-export async function attempt<T>(work: () => Promise<T>): Promise<Outcome<T>> {
+export async function attempt<TValue>(action: () => Promise<TValue>): Promise<Outcome<TValue>> {
   try {
-    return { ok: true, value: await work() };
+    return { failure: null, value: await action() };
   } catch (caught) {
-    return { ok: false, message: caught instanceof Error ? caught.message : String(caught) };
+    return { failure: caught instanceof Error ? caught.message : String(caught) };
   }
 }

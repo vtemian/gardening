@@ -12,4 +12,4 @@ repos:
         entry: bash -c 'cd frontend && node seedbed/run.mjs'
         language: system
         pass_filenames: false
-        files: ^frontend/.*\.(ts|tsx|json|html)$
+        files: ^frontend/.*\.(ts|tsx|css|json|cjs|html)$

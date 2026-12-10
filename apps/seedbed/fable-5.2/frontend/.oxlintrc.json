@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc", "unicorn", "import", "jsx-a11y"],
+  "plugins": ["react", "typescript", "oxc", "unicorn", "import", "jsx-a11y", "vitest"],
   "categories": {
     "correctness": "error",
     "suspicious": "error",
@@ -43,6 +43,24 @@
     "unicorn/no-array-reduce": "error",
     "typescript/consistent-type-imports": "error",
     "typescript/consistent-type-definitions": ["error", "type"],
+    "typescript/array-type": [
+      "error",
+      {
+        "default": "generic"
+      }
+    ],
+    "typescript/explicit-module-boundary-types": "error",
+    "typescript/switch-exhaustiveness-check": "error",
+    "react/hook-use-state": "error",
+    "vitest/valid-title": [
+      "error",
+      {
+        "mustMatch": {
+          "it": "should.*when",
+          "test": "should.*when"
+        }
+      }
+    ],
     "import/no-cycle": "error",
     "import/no-default-export": "error",
     "import/no-unassigned-import": [
@@ -67,13 +85,5 @@
       }
     }
   ],
-  "ignorePatterns": ["dist", "node_modules", "seedbed"],
-  "settings": {
-    "jsx-a11y": {
-      "components": {
-        "Input": "input",
-        "Select": "select"
-      }
-    }
-  }
+  "ignorePatterns": ["dist", "node_modules", "seedbed"]
 }
