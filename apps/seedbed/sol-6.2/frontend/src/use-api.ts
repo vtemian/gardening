@@ -1,67 +1,72 @@
 import { useEffect, useState } from "react";
-import { api, fallbackErrorMessage } from "./api";
+import { unexpectedError } from "./api";
 
-type QueryState<Result> = { path: string; data?: Result; error?: string };
+export type ApiQuery<TResponse> = {
+  data?: TResponse;
+  error?: string;
+  refresh: () => void;
+};
 
-export function useApi<Result>(path: string) {
-  const [state, setState] = useState<QueryState<Result>>();
-  const [request, setRequest] = useState({ path });
+type QuerySnapshot<TResponse> = {
+  path: string;
+  data?: TResponse;
+  error?: string;
+};
 
-  if (request.path !== path) {
-    setRequest({ path });
-  }
+export function useApi<TResponse>(
+  path: string,
+  read: (path: string, signal: AbortSignal) => Promise<TResponse>,
+): ApiQuery<TResponse> {
+  const [snapshot, setSnapshot] = useState<QuerySnapshot<TResponse>>();
+  const [revision, setRevision] = useState(0);
 
   useEffect(() => {
-    const queryPath = request.path;
     const controller = new AbortController();
-    let inFlight = false;
+    const { signal } = controller;
+    let isInFlight = false;
 
-    function receive(data: Result | undefined) {
-      if (!controller.signal.aborted) {
-        setState({ path: queryPath, data });
-      }
-    }
-
-    function fail(error: string) {
-      if (controller.signal.aborted) {
+    function acceptSnapshot(data: TResponse): void {
+      if (signal.aborted) {
         return;
       }
 
-      setState((current) => ({
-        path: queryPath,
-        data: current?.path === queryPath ? current.data : undefined,
-        error,
-      }));
+      setSnapshot({ path, data });
     }
 
-    async function load() {
-      if (inFlight) {
+    function acceptFailure(error: string): void {
+      if (signal.aborted) {
         return;
       }
 
-      inFlight = true;
+      setSnapshot((current) => ({ path, data: current?.path === path ? current.data : undefined, error }));
+    }
+
+    async function poll() {
+      if (isInFlight) {
+        return;
+      }
+
+      isInFlight = true;
 
       try {
-        const data = await api<Result>(queryPath, { signal: controller.signal });
-        receive(data);
-      } catch (error) {
-        fail(error instanceof Error ? error.message : fallbackErrorMessage);
+        acceptSnapshot(await read(path, signal));
+      } catch (failure) {
+        acceptFailure(failure instanceof Error ? failure.message : unexpectedError);
       } finally {
-        inFlight = false;
+        isInFlight = false;
       }
     }
 
-    void load();
-    const timer = window.setInterval(load, 15_000);
+    void poll();
+    const timer = window.setInterval(() => void poll(), 15_000);
 
     return () => {
       controller.abort();
       window.clearInterval(timer);
     };
-  }, [request]);
+  }, [path, read, revision]);
 
-  return {
-    ...(state?.path === path ? state : {}),
-    refresh: () => setRequest((current) => ({ path: current.path })),
-  };
+  const current = snapshot?.path === path ? snapshot : {};
+
+  return { ...current, refresh: () => setRevision((value) => value + 1) };
 }

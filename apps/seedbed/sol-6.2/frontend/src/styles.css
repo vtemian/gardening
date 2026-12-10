@@ -381,7 +381,6 @@ select {
   background: #fff;
 }
 .feedback {
-  display: block;
   color: var(--muted);
   margin-block: 14px;
 }
@@ -429,4 +428,8 @@ td {
   .banner {
     padding: 15px;
   }
+}
+
+output.feedback {
+  display: block;
 }

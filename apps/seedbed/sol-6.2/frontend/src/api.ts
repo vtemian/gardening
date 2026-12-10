@@ -1,43 +1,43 @@
-export const fallbackErrorMessage = "Something went wrong. Try again.";
+export const unexpectedError = "Something went wrong. Try again.";
 
-async function request(path: string, options?: RequestInit) {
+function validationError(issues: Array<unknown>): string {
+  const [firstIssue] = issues;
+  const message =
+    firstIssue && typeof firstIssue === "object" && "msg" in firstIssue ? firstIssue.msg : undefined;
+
+  return String(message ?? "Invalid input");
+}
+
+async function responseError(response: Response): Promise<string> {
+  const body: unknown = await response.json().catch(() => null);
+  const detail = body && typeof body === "object" && "detail" in body ? body.detail : undefined;
+
+  if (typeof detail === "string") {
+    return detail;
+  }
+
+  if (Array.isArray(detail)) {
+    return validationError(detail);
+  }
+
+  return `Request failed (${response.status})`;
+}
+
+export async function request(path: string, options?: RequestInit): Promise<unknown> {
   const response = await fetch("/api" + path, {
     ...options,
     headers: options?.body ? { "Content-Type": "application/json" } : undefined,
   });
 
-  if (response.ok) {
-    return response;
+  if (!response.ok) {
+    throw new Error(await responseError(response));
   }
-
-  throw await readResponseError(response);
-}
-
-async function readResponseError(response: Response) {
-  const body: { detail?: unknown } | null = await response.json().catch(() => null);
-  const detail = body?.detail;
-
-  if (typeof detail === "string") {
-    return new Error(detail);
-  }
-
-  if (Array.isArray(detail)) {
-    return new Error(detail[0]?.msg ?? "Invalid input");
-  }
-
-  return new Error(`Request failed (${response.status})`);
-}
-
-export async function api<Result>(path: string, options?: RequestInit): Promise<Result | undefined> {
-  const response = await request(path, options);
 
   return response.status === 204 ? undefined : response.json();
 }
 
-export async function completeRequest(path: string, options: RequestInit) {
-  const response = await request(path, options);
+export async function api<TResponse>(path: string, options?: RequestInit): Promise<TResponse> {
+  const payload = await request(path, options);
 
-  if (response.status !== 204) {
-    await response.json();
-  }
+  return payload as TResponse;
 }

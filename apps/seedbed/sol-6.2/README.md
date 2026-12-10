@@ -33,7 +33,7 @@ docker compose run --rm --no-deps api pytest -q
 docker compose run --rm --no-deps frontend npm run build
 ```
 
-The backend suite uses an isolated SQLite database and simulated HTTP responses. To run it directly with Python 3.11 or newer, install `backend/requirements.txt` into a virtual environment and run `python -m pytest -q` from `backend/`. To check the frontend directly, run `npm ci` and `npm run build` from `frontend/`.
+The backend suite uses an isolated SQLite database and simulated HTTP responses. To run it directly with Python 3.11 or newer, install `backend/requirements.txt` into a virtual environment and run `python -m pytest -q` from `backend/`. Run `npm run check` from `frontend/` to run the frontend quality gate and tests after installing its dependencies. Use `npm run build` to verify the production bundle.
 
 ## Backend quality checks
 

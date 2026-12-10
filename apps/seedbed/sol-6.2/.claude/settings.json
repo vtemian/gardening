@@ -10,7 +10,7 @@
           },
           {
             "type": "command",
-            "command": "project=\"$CLAUDE_PROJECT_DIR\"; if [ -d \"$project/frontend\" ]; then project=\"$project/frontend\"; fi; frontend=$(cd \"$project\" && pwd -P) || exit 0; formatter=\"$frontend/node_modules/.bin/oxfmt\"; [ -x \"$formatter\" ] || exit 0; path=$(jq -r '.tool_input.file_path // empty'); case \"$path\" in \"$frontend\"/src/*.ts|\"$frontend\"/src/*.tsx|\"$frontend\"/src/*.css|\"$frontend\"/tests/*.mjs|\"$frontend\"/vite.config.ts|\"$frontend\"/index.html) cd \"$frontend\" && \"$formatter\" -- \"$path\" ;; esac"
+            "command": "frontend=$(cd \"$CLAUDE_PROJECT_DIR/frontend\" && pwd -P) || exit 0; formatter=\"$frontend/node_modules/.bin/oxfmt\"; [ -x \"$formatter\" ] || exit 0; path=$(node -e 'const fs = require(\"node:fs\"); const file = JSON.parse(fs.readFileSync(0, \"utf8\")).tool_input?.file_path; if (file && fs.existsSync(file)) process.stdout.write(fs.realpathSync(file));') || exit 0; case \"$path\" in \"$frontend\"/*.ts|\"$frontend\"/*.tsx|\"$frontend\"/*.mts|\"$frontend\"/*.cts) cd \"$frontend\" && \"$formatter\" --write \"$path\" ;; esac"
           }
         ]
       }

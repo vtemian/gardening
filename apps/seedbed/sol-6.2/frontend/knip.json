@@ -1,5 +1,3 @@
 {
-  "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": ["src/main.tsx", "src/**/*.test.{ts,tsx}", "tests/*.test.mjs"],
-  "project": ["src/**/*.{ts,tsx}", "tests/*.mjs", "vite.config.ts"]
+  "ignoreDependencies": ["oxlint-tsgolint"]
 }

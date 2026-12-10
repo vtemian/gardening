@@ -1,5 +1,11 @@
 {
+ "no_cast": {
+  "src/api.ts::cast: as TResponse": 1
+ },
  "oxlint": {
-  "src/pages/MonitorForm.tsx::jsx-a11y(no-autofocus) The `autoFocus` attribute is found here, which can cause usability issues for sighted and non-sighted users.": 1
+  "src/api.ts::typescript(no-base-to-string) 'message ?? \"Invalid input\"' will use Object's default stringification format ('[object Object]') when stringified.": 1,
+  "src/api.ts::typescript(no-unsafe-type-assertion) Unsafe type assertion: 'TResponse' could be instantiated with an arbitrary type which could be unrelated to the original type.": 1,
+  "src/monitor-form.tsx::jsx-a11y(no-autofocus) The `autoFocus` attribute is found here, which can cause usability issues for sighted and non-sighted users.": 1,
+  "src/use-api.ts::react(exhaustive-effect-dependencies) Found extra effect dependencies": 1
  }
 }

@@ -8,8 +8,8 @@ repos:
         pass_filenames: false
         files: '(^backend/.*\.py$|^backend/(pyproject\.toml|Makefile|requirements(-dev)?\.txt|seedbed/baseline\.json)$|^\.pre-commit-config\.yaml$)'
       - id: seedbed-ts
-        name: Seedbed (frontend)
+        name: Seedbed (TypeScript)
         entry: npm --prefix frontend run lint
         language: system
         pass_filenames: false
-        files: '^frontend/'
+        files: '^(frontend/|\.pre-commit-config\.yaml$)'
