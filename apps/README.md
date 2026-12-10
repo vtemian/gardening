@@ -48,21 +48,28 @@ Backend (Python, 26 checks):
 | `fable-5.2` | 199 | 0 | 3 (mypy, untyped Celery decorators) | 51 pass | 17, +427 −366 | 7m52s |
 | `sol-6.2` | 107 | 0 | 0 | 11 pass | 6, +333 −195 | 8m8s |
 
-Frontend (TypeScript and React, 37 checks):
+Frontend (TypeScript and React, 46 checks):
 
 | | findings before | new findings after | left in the baseline | tests | files changed | time |
 | --- | --- | --- | --- | --- | --- | --- |
-| `fable-5.2` | 113 | 0 | 2 (accessibility) | 17 pass | 11, +222 −434 | 9m27s |
-| `sol-6.2` | 63 | 0 | 1 (accessibility) | 3 pass | 3, +501 −384 | 11m35s |
+| `fable-5.2` | 140 | 0 | 11 (10 generated wire types, with no generator and no network; 1 accessibility) | 16 pass | 16, +236 −650 | 10m4s |
+| `sol-6.2` | 84 | 0 | 5 (1 cast, 4 oxlint rules) | 8 pass | 3, +454 −381 | 12m17s (10m53s, then 1m24s for one follow-up) |
+
+The frontend stage was run again with nine more checks: eight from the
+[mkosir TypeScript style guide](https://github.com/mkosir/typescript-style-guide) and one
+for kebab-case file names. These commits replace the first frontend result. In `sol-6.2`,
+Codex first changed one of the copied checks so that the gate would pass. Asked to put it
+back, it restored the check and fixed the code instead.
 
 The file counts are for files that already existed. Each side also gained a `seedbed/`
 folder with the checks and the wiring around it (Makefile or npm scripts, pre-commit,
-`AGENTS.md`), and the frontends were split into many new files: 39 source files in
-`fable-5.2` and 31 in `sol-6.2`, where `sol-6.2` had started with all ten components in
+`AGENTS.md`), and the frontends were split into many new files: 32 source files in
+`fable-5.2` and 29 in `sol-6.2`, where `sol-6.2` had started with all ten components in
 one `main.tsx`. The frontend counts before the run were taken without a strict oxlint
 configuration, so they understate what the gate enforces afterwards. In the frontend
-commits, `oxlint`, `oxfmt`, `knip` and `dependency-cruiser` in `package.json` and the
-lockfile were installed by hand before the run, because the agents had no network.
+commits, `oxlint`, `oxlint-tsgolint`, `oxfmt`, `knip` and `dependency-cruiser` in
+`package.json` and the lockfile were installed by hand before the run, because the agents
+had no network.
 
 To run a gate, with Python 3.12, from `seedbed/fable-5.2/backend` or `seedbed/sol-6.2/backend`:
 
